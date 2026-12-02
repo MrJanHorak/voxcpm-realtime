@@ -86,7 +86,7 @@ def stream_speech(text, *, url='http://127.0.0.1:8766', model='step150', seed=35
         raise StreamError(f'Server returned HTTP {exc.code}: {detail}') from exc
 
 
-def stream_watermarked_speech(text, *, url='http://127.0.0.1:8766', model='step150', seed=35, timeout=300, watermarker=None):
+def stream_watermarked_speech(text, *, url='http://127.0.0.1:8766', model='step150', seed=35, timeout=300, watermarker=None, metrics=None):
     """Yield locally watermarked and individually verified PCM16 segments.
 
     Earlier chunks may already be played if a later chunk fails. Close this
@@ -99,8 +99,22 @@ def stream_watermarked_speech(text, *, url='http://127.0.0.1:8766', model='step1
         raise ValueError('Watermarked streaming only supports local HTTP servers')
     marker = watermarker if watermarker is not None else PerthChunkWatermarker()
     source = stream_speech(text, url=url, model=model, seed=seed, timeout=timeout)
+    started = time.monotonic()
+    def measured_source():
+        for chunk in source:
+            if metrics is not None and 'first_raw_seconds' not in metrics:
+                metrics['first_raw_seconds'] = time.monotonic() - started
+            yield chunk
+    class MeasuredMarker:
+        def process(self, chunk):
+            before = time.monotonic()
+            try:
+                return marker.process(chunk)
+            finally:
+                if metrics is not None:
+                    metrics['watermark_seconds'] = metrics.get('watermark_seconds', 0) + time.monotonic() - before
     try:
-        yield from watermark_segments(source, marker)
+        yield from watermark_segments(measured_source(), MeasuredMarker())
     finally:
         source.close()
 

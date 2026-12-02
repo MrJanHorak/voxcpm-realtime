@@ -152,6 +152,32 @@ def test_cancelled_browser_stream_keeps_lock_until_worker_finishes(tmp_path, mon
         finish.set()
 
 
+def test_stream_reuses_watermarker_and_reports_timings(tmp_path, monkeypatch):
+    import asyncio
+    import json
+    import voxcpm_realtime.stream as stream
+    import voxcpm_realtime.stream_watermark as watermark
+    manager = FakeManager(tmp_path)
+    manager.select('first')
+    created = []
+    class Marker:
+        def __init__(self): created.append(self)
+        def process(self, chunk): return chunk
+    monkeypatch.setattr(watermark, 'PerthChunkWatermarker', Marker)
+    monkeypatch.setattr(stream, 'stream_speech', lambda *args, **kwargs: (x for x in [b'\0\0' * 48000]))
+    async def exercise():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(manager)), base_url='http://test') as client:
+            for attempt in range(2):
+                response = await client.post('/api/stream', json={'text':'hi','voice':'first'})
+                events = [json.loads(line) for line in response.text.splitlines()]
+                assert [e['type'] for e in events] == ['audio', 'done']
+                timings = events[-1]['timings']
+                assert timings['first_raw_seconds'] >= 0 and timings['watermark_seconds'] >= 0
+                assert ('marker_init_seconds' in timings) == (attempt == 0)
+            assert len(created) == 1
+    asyncio.run(exercise())
+
+
 def test_switch_waits_until_stream_finishes(tmp_path, monkeypatch):
     import asyncio
     manager = FakeManager(tmp_path)

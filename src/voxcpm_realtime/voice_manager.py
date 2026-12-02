@@ -174,6 +174,7 @@ class WatermarkedSynthesisRequest(BaseModel):
 def create_app(manager, watermarker=None):
     lock = asyncio.Lock()
     watermarker = watermarker if watermarker is not None else VoiceClient()
+    stream_marker = None  # Accessed only while holding the voice lock.
 
     @asynccontextmanager
     async def lifespan(app):
@@ -258,8 +259,19 @@ def create_app(manager, watermarker=None):
             raise HTTPException(409, detail='Selected voice does not match the active voice')
 
         async def events():
+            metrics = {}
+            class CachedMarker:
+                def process(self, chunk):
+                    nonlocal stream_marker
+                    if stream_marker is None:
+                        from .stream_watermark import PerthChunkWatermarker
+                        before = time.monotonic()
+                        stream_marker = PerthChunkWatermarker()
+                        metrics['marker_init_seconds'] = time.monotonic() - before
+                    return stream_marker.process(chunk)
             source = stream_watermarked_speech(body.text, url=manager.url, model=status['voice'],
-                                                seed=body.seed, timeout=manager.timeout)
+                                                seed=body.seed, timeout=manager.timeout,
+                                                watermarker=CachedMarker(), metrics=metrics)
             started = time.monotonic()
             total = count = 0
             deferred_cleanup = False
@@ -292,10 +304,10 @@ def create_app(manager, watermarker=None):
                     total += len(chunk)
                     yield json.dumps({'type': 'audio', 'pcm': base64.b64encode(chunk).decode('ascii'),
                                       'audio_seconds': total / 2 / SAMPLE_RATE,
-                                      'generation_seconds': time.monotonic() - started}) + '\n'
+                                      'generation_seconds': time.monotonic() - started, 'timings': dict(metrics)}) + '\n'
                 yield json.dumps({'type': 'done', 'segments': count,
                                   'audio_seconds': total / 2 / SAMPLE_RATE,
-                                  'generation_seconds': time.monotonic() - started}) + '\n'
+                                  'generation_seconds': time.monotonic() - started, 'timings': dict(metrics)}) + '\n'
             except Exception:
                 # Do not leak backend paths or ever substitute unverified audio.
                 yield json.dumps({'type': 'error', 'message': 'Stream or watermark verification failed. Earlier verified audio may already have played.'}) + '\n'
