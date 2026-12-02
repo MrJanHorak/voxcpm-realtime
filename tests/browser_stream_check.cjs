@@ -4,7 +4,7 @@ const html=fs.readFileSync('src/voxcpm_realtime/static/index.html');
 let requests=[];
 const server=http.createServer((req,res)=>{
  if(req.url==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(html);return;}
- if(req.url==='/api/voices'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify([{id:'first'}]));return;}
+ if(req.url==='/api/voices'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify([{id:'first'},{id:'unfinished',error:'Missing voxcpm-voice.json'},{id:'bad_voice',error:'Bad manifest <script>no</script>'}]));return;}
  if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ready:true,voice:'first',mode:'streaming'}));return;}
  if(req.url==='/api/stream'){
   let body='';req.on('data',x=>body+=x);req.on('end',()=>{
@@ -32,6 +32,11 @@ const server=http.createServer((req,res)=>{
    };
   });
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await page.waitForFunction(()=>!document.querySelector('#voice-issues').hidden);
+  assert((await page.textContent('#voice-issues')).includes('unfinished: Missing voxcpm-voice.json'));
+  assert((await page.textContent('#voice-issues')).includes('bad_voice: Bad manifest <script>no</script>'));
+  assert.equal(await page.locator('#voice-issues script').count(),0);
+  assert.deepStrictEqual(await page.locator('#voice option').evaluateAll(nodes=>nodes.map(n=>n.value)),['first']);
   await page.locator('#buffer').fill('0.4'); await page.locator('#pause').fill('0.5');
   await page.fill('#text','First phrase.'); await page.click('#add-text'); await page.locator('.queue-text').nth(1).fill('Second phrase.');
   await page.waitForFunction(()=>!document.querySelector('#live').disabled);
@@ -51,6 +56,12 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#live-status').textContent==='Playback complete.',null,{timeout:10000});
   await page.fill('#notes','Second run was smoother.');
   assert.equal(requests.length,6);
+  assert.equal(await page.locator('#compare-a').inputValue(),'0');
+  assert.equal(await page.locator('#compare-b').inputValue(),'1');
+  const bufferCells=await page.locator('#compare-body tr').filter({has:page.getByRole('rowheader',{name:'Initial buffer'})}).locator('td').allTextContents();
+  assert.deepStrictEqual(bufferCells,['0.40 s','0.20 s']);
+  const noteCells=await page.locator('#compare-body tr').filter({has:page.getByRole('rowheader',{name:'Notes'})}).locator('td').allTextContents();
+  assert.deepStrictEqual(noteCells,['First run sounded clear.','Second run was smoother.']);
   const downloadPromise=page.waitForEvent('download'); await page.click('#export'); const download=await downloadPromise;
   const saved=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
   assert.equal(saved.runs.length,2); assert.equal(saved.runs[0].notes,'First run sounded clear.');
@@ -60,6 +71,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#import').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
   await page.waitForFunction(()=>document.querySelector('#file-status').textContent.startsWith('Restored'));
   assert.equal(await page.inputValue('#text'),'First phrase.');
+  assert.deepStrictEqual(await page.locator('#compare-body tr').filter({has:page.getByRole('rowheader',{name:'Notes'})}).locator('td').allTextContents(),noteCells);
   await page.locator('#import').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
   await page.waitForFunction(()=>document.querySelector('#file-status').textContent.startsWith('Could not restore'));
   assert.equal(await page.inputValue('#text'),'First phrase.');

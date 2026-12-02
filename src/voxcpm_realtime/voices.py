@@ -70,11 +70,16 @@ def list_packages(root):
         return []
     results = []
     for folder in sorted(root.iterdir()):
-        if folder.is_dir() and (folder / MANIFEST).is_file():
-            try:
-                results.append(load_package(folder))
-            except ValueError as exc:
-                results.append({'directory': str(folder.resolve()), 'error': str(exc)})
+        if not folder.is_dir() or folder.name.startswith('.'):
+            continue
+        if not (folder / MANIFEST).is_file():
+            results.append({'id': folder.name, 'directory': str(folder.resolve()),
+                            'error': 'Missing voxcpm-voice.json. Prepare this folder as a voice package before loading it.'})
+            continue
+        try:
+            results.append(load_package(folder))
+        except ValueError as exc:
+            results.append({'id': folder.name, 'directory': str(folder.resolve()), 'error': str(exc)})
     return results
 
 

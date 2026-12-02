@@ -42,6 +42,18 @@ def test_rejects_bad_revision_and_unrequired_watermark(tmp_path):
     with pytest.raises(ValueError, match='watermark'): load_package(folder)
 
 
+def test_listing_includes_incomplete_and_invalid_voice_folders(tmp_path):
+    (tmp_path / 'unfinished').mkdir()
+    invalid = tmp_path / 'bad_voice'
+    invalid.mkdir()
+    (invalid / 'voxcpm-voice.json').write_text('{}')
+    (tmp_path / '.hidden').mkdir()
+    packages = {p['id']: p for p in list_packages(tmp_path)}
+    assert set(packages) == {'unfinished', 'bad_voice'}
+    assert 'Missing voxcpm-voice.json' in packages['unfinished']['error']
+    assert 'Unsupported voice package schema' in packages['bad_voice']['error']
+
+
 class Watermarker:
     def __init__(self, score): self.score = score
     def apply_watermark(self, audio, sample_rate): return audio + 0.01
