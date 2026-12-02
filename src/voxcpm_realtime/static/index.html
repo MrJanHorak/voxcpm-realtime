@@ -12,8 +12,8 @@
 <body>
 <header class="top"><div class="shell"><div class="brand"><span class="brand-icon" aria-hidden="true">V</span> VoxCPM <span style="color:#97a4b6;font-weight:400">/</span> Voice Lab</div><span class="tag">LOCAL TEST SPACE</span></div></header>
 <main class="shell"><section class="hero"><div class="eyebrow">Your local voice engine</div><h1>Give your words a voice.</h1><p>Select a voice, enter a message, and listen to your audio. Everything runs on this computer.</p></section>
-<div class="layout"><section class="card main-card" aria-label="Voice synthesis"><div class="section-heading"><h2>Choose your voice</h2><span>One voice loaded at a time</span></div><div class="voice-row"><label class="sr-only" for="voice" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Voice</label><select id="voice" aria-label="Voice"><option value="">Finding voices…</option></select><button id="load" class="secondary" type="button">Load voice</button><button id="refresh" class="secondary" type="button" title="Refresh voices">Refresh</button></div><div class="status" role="status" aria-live="polite"><span id="dot" class="dot"></span><span id="voice-status">Checking voice engine…</span></div><div class="divider"></div><div class="label-row"><label for="text">What should the voice say?</label><span class="counter"><span id="count">0</span> / 2,000</span></div><textarea id="text" maxlength="2000" placeholder="Type something you'd like to hear…"></textarea><p class="hint">Try punctuation or a style prompt such as “(cheerful tone) Hello there!” Style control is experimental and may change the voice.</p><div class="actions"><button id="generate" class="primary" type="button" disabled>Generate speech</button><span class="action-note">Your audio appears here when it’s ready.</span></div><p id="message" class="status" aria-live="polite"></p><div id="result" class="result" hidden><div class="result-title">Your generated audio</div><audio id="player" controls preload="metadata"></audio><a id="download" class="download" download="voxcpm-speech.wav">Download WAV</a></div></section>
-<aside class="card side"><h2>Live streaming test</h2><p>Start the manager in streaming mode, load a voice, enter text, then click Speak live. While it plays, type more and click Add to queue. Each item is generated separately.</p><div class="actions"><button id="live" class="primary" type="button" disabled>Speak live</button><button id="stop" class="secondary" type="button" disabled>Stop</button></div><p id="live-status" role="status" aria-live="polite">Ready to test.</p><p>Waiting in queue: <strong id="queue-count">0</strong></p><label for="seed">Seed for comparisons</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="35" style="width:100%;padding:8px"><p class="hint">Use the same text and seed to compare settings; timing may still vary.</p><label for="buffer">Initial playback buffer: <span id="buffer-value">0.10 s</span></label><input id="buffer" type="range" min="0" max="1" step="0.05" value="0.1" style="width:100%"><p class="hint">More buffer delays first playback but can reduce gaps.</p><label for="pause">Pause before queued text: <span id="pause-value">0.00 s</span></label><input id="pause" type="range" min="0" max="2" step="0.1" value="0" style="width:100%"><p class="hint">Applied when adding each item; does not control pauses within a sentence.</p><label for="gain">Playback volume: <span id="gain-value">1.0×</span></label><input id="gain" type="range" min="1" max="4" step="0.1" value="1" style="width:100%"><p class="hint">Increase if quiet. High settings may distort loud audio. This changes browser playback only.</p><div class="facts"><div class="fact"><span>Stream average level</span><strong id="rms">—</strong></div><div class="fact"><span>Stream peak level</span><strong id="peak">—</strong></div><div class="fact"><span>Playback clipping</span><strong id="clipping">—</strong></div><div class="fact"><span>First model audio (last item)</span><strong id="raw">—</strong></div><div class="fact"><span>Watermark time (last item)</span><strong id="watermark">—</strong></div><div class="fact"><span>Watermarker initialization</span><strong id="init">—</strong></div><div class="fact"><span>Queued playback</span><strong id="queued-audio">—</strong></div><div class="fact"><span>Playback gaps / duration</span><strong id="gaps">—</strong></div><div class="fact"><span>First playback</span><strong id="first">—</strong></div><div class="fact"><span>Generated audio</span><strong id="duration">—</strong></div><div class="fact"><span>Generation time</span><strong id="generation">—</strong></div><div class="fact"><span>Real-time factor</span><strong id="rtf">—</strong></div><div class="fact"><span>Playback</span><strong id="playback">—</strong></div></div><h2 style="margin-top:24px">Item results</h2><ol id="history" class="hint"></ol><p class="footnote">Watermark time includes initialization and verification. Gap counts are estimates of scheduling underruns, excluding planned pauses; silence within generated speech is not counted. Levels measure the received stream before playback volume. 0 dBFS is the maximum digital level; more negative values are quieter. Perth verification adds buffering. A later failure stops the stream; earlier verified audio may already have played. Real-time factor below 1 is faster than playback.</p></aside></div><footer class="footer">VoxCPM Voice Lab · Local, private voice testing</footer></main>
+<div class="layout"><section class="card main-card" aria-label="Voice synthesis"><div class="section-heading"><h2>Choose your voice</h2><span>One voice loaded at a time</span></div><div class="voice-row"><label class="sr-only" for="voice" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Voice</label><select id="voice" aria-label="Voice"><option value="">Finding voices…</option></select><button id="load" class="secondary" type="button">Load voice</button><button id="refresh" class="secondary" type="button" title="Refresh voices">Refresh</button></div><div class="status" role="status" aria-live="polite"><span id="dot" class="dot"></span><span id="voice-status">Checking voice engine…</span></div><div class="divider"></div><div class="label-row"><label for="text">What should the voice say?</label><span class="counter"><span id="count">0</span> / 2,000</span></div><textarea id="text" class="queue-text" data-queue-id="1" maxlength="2000" placeholder="Type something you'd like to hear…"></textarea><div id="extra-texts"></div><button id="add-text" class="secondary" type="button" style="margin-top:12px">+ Add text box</button><p class="hint">Text stays here for another run. Edits to already queued items apply on the next run.</p><p class="hint">Try punctuation or a style prompt such as “(cheerful tone) Hello there!” Style control is experimental and may change the voice.</p><div class="actions"><button id="generate" class="primary" type="button" disabled>Generate speech</button><span class="action-note">Your audio appears here when it’s ready.</span></div><p id="message" class="status" aria-live="polite"></p><div id="result" class="result" hidden><div class="result-title">Your generated audio</div><audio id="player" controls preload="metadata"></audio><a id="download" class="download" download="voxcpm-speech.wav">Download WAV</a></div></section>
+<aside class="card side"><h2>Live streaming test</h2><p>Start the manager in streaming mode, load a voice, enter text, then click Speak live. Add text boxes to build a reusable queue. During playback, fill a new box and click Queue new text. Each item is generated separately.</p><div class="actions"><button id="live" class="primary" type="button" disabled>Speak live</button><button id="stop" class="secondary" type="button" disabled>Stop</button></div><p id="live-status" role="status" aria-live="polite">Ready to test.</p><p>Waiting in queue: <strong id="queue-count">0</strong></p><label for="seed">Seed for comparisons</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="35" style="width:100%;padding:8px"><p class="hint">Use the same text and seed to compare settings; timing may still vary.</p><label for="buffer">Initial playback buffer: <span id="buffer-value">0.10 s</span></label><input id="buffer" type="range" min="0" max="1" step="0.05" value="0.1" style="width:100%"><p class="hint">More buffer delays first playback but can reduce gaps.</p><label for="pause">Pause before queued text: <span id="pause-value">0.00 s</span></label><input id="pause" type="range" min="0" max="2" step="0.1" value="0" style="width:100%"><p class="hint">Applied when adding each item; does not control pauses within a sentence.</p><label for="gain">Playback volume: <span id="gain-value">1.0×</span></label><input id="gain" type="range" min="1" max="4" step="0.1" value="1" style="width:100%"><p class="hint">Increase if quiet. High settings may distort loud audio. This changes browser playback only.</p><div class="facts"><div class="fact"><span>Stream average level</span><strong id="rms">—</strong></div><div class="fact"><span>Stream peak level</span><strong id="peak">—</strong></div><div class="fact"><span>Playback clipping</span><strong id="clipping">—</strong></div><div class="fact"><span>First model audio (last item)</span><strong id="raw">—</strong></div><div class="fact"><span>Watermark time (last item)</span><strong id="watermark">—</strong></div><div class="fact"><span>Watermarker initialization</span><strong id="init">—</strong></div><div class="fact"><span>Queued playback</span><strong id="queued-audio">—</strong></div><div class="fact"><span>Playback gaps / duration</span><strong id="gaps">—</strong></div><div class="fact"><span>First playback</span><strong id="first">—</strong></div><div class="fact"><span>Generated audio</span><strong id="duration">—</strong></div><div class="fact"><span>Generation time</span><strong id="generation">—</strong></div><div class="fact"><span>Real-time factor</span><strong id="rtf">—</strong></div><div class="fact"><span>Playback</span><strong id="playback">—</strong></div></div><h2 style="margin-top:24px">Save test results</h2><label for="notes">Notes for the latest run</label><textarea id="notes" maxlength="5000" style="min-height:90px" placeholder="What did you hear? What would you change?"></textarea><div class="actions"><button id="export" class="secondary" type="button">Download JSON</button></div><p class="hint">JSON contains your text, voice ID, notes, settings and results. It does not contain voice files or audio. Share it only if you are comfortable sharing that text.</p><label for="import" style="display:block;margin-top:12px">Restore saved test</label><input id="import" type="file" accept="application/json,.json"><p id="file-status" class="hint" role="status"></p><h2 style="margin-top:24px">Item results</h2><ol id="history" class="hint"></ol><p class="footnote">Watermark time includes initialization and verification. Gap counts are estimates of scheduling underruns, excluding planned pauses; silence within generated speech is not counted. Levels measure the received stream before playback volume. 0 dBFS is the maximum digital level; more negative values are quieter. Perth verification adds buffering. A later failure stops the stream; earlier verified audio may already have played. Real-time factor below 1 is faster than playback.</p></aside></div><footer class="footer">VoxCPM Voice Lab · Local, private voice testing</footer></main>
 <script>
 (() => {
  const $ = id => document.getElementById(id);
@@ -21,7 +21,7 @@
  const voice = $('voice'), text = $('text'), load = $('load'), generate = $('generate'), refresh = $('refresh');
  function message(value, isError=false) { $('message').textContent=value; $('message').className='status'+(isError?' error-text':''); }
  function status(value, kind='') { $('voice-status').textContent=value; $('dot').className='dot'+(kind?' '+kind:''); }
- function controls() { const locked=busy || !!window.liveStreaming; load.disabled=locked || !voice.value || voice.value===active; refresh.disabled=locked; voice.disabled=locked; text.disabled=busy; generate.disabled=locked || !active || voice.value!==active || !text.value.trim(); $('live').disabled=busy || !active || voice.value!==active || !text.value.trim(); }
+ function controls() { const locked=busy || !!window.liveStreaming; load.disabled=locked || !voice.value || voice.value===active; refresh.disabled=locked; voice.disabled=locked; text.disabled=busy; generate.disabled=locked || !active || voice.value!==active || !text.value.trim(); $('live').disabled=busy || !active || voice.value!==active || !(window.availableQueueText ? window.availableQueueText() : text.value.trim()); }
  async function json(response) { let value; try { value=await response.json(); } catch { throw new Error('The server returned an unexpected response.'); } if (!response.ok) { let detail=value.detail; throw new Error(typeof detail==='string'?detail:(detail?.message || 'The request failed.')); } return value; }
  async function refreshVoices() { try { let [voices,state]=await Promise.all([fetch('/api/voices').then(json),fetch('/health').then(json)]); active=state.ready?state.voice:null; let selected=voice.value || active; voice.replaceChildren(); for (const v of voices) { if(!v.id || v.error) continue; const option=document.createElement('option'); option.value=v.id; option.textContent=v.id; voice.append(option); } if (!voice.options.length) { const option=document.createElement('option'); option.value=''; option.textContent='No voice packages found'; voice.append(option); } else if (selected && [...voice.options].some(o=>o.value===selected)) voice.value=selected; status(active?`Ready: ${active}`:'Select and load a voice.',active?'ready':''); } catch(error) { active=null; status('Could not reach the voice engine.','error'); message(error.message,true); } controls(); }
  voice.addEventListener('change',()=>{message('');controls()}); text.addEventListener('input',()=>{$('count').textContent=text.value.length;controls()});
@@ -35,24 +35,64 @@
 (() => {
  const $=id=>document.getElementById(id);
  let controller=null, context=null, gainNode=null, sources=new Set(), queue=[], observedPeak=0;
+ let nextId=2, enqueued=new Set(), runs=[], currentRun=null, currentRunStarted=0;
+ const boxes=()=>[...document.querySelectorAll('.queue-text')];
+ const refreshControls=()=>$('text').dispatchEvent(new Event('input'));
+ window.availableQueueText=()=>boxes().some(box=>box.value.trim() && (!controller || !enqueued.has(box.dataset.queueId)));
+ function addBox(value=''){
+   if(boxes().length>=20){$('live-status').textContent='Maximum of 20 text boxes.';return;}
+   const wrap=document.createElement('div'), label=document.createElement('label'), box=document.createElement('textarea'), remove=document.createElement('button');
+   const id=String(nextId++); label.textContent='Additional text'; label.htmlFor='queue-text-'+id;
+   box.id=label.htmlFor; box.className='queue-text'; box.dataset.queueId=id; box.maxLength=2000; box.value=value; box.placeholder='Add another phrase…';
+   box.addEventListener('input',refreshControls); remove.type='button'; remove.className='secondary'; remove.textContent='Remove text box';
+   remove.addEventListener('click',()=>{wrap.remove();refreshControls();});
+   wrap.append(label,box,remove); $('extra-texts').append(wrap); refreshControls(); return box;
+ }
+ $('add-text').addEventListener('click',()=>{const box=addBox(); if(box) box.focus();});
+ $('notes').addEventListener('input',()=>{if(currentRun) currentRun.notes=$('notes').value;});
+ const settings=()=>({seed:Number($('seed').value),initial_buffer_seconds:Number($('buffer').value),pause_seconds:Number($('pause').value),playback_gain:Number($('gain').value)});
+ $('export').addEventListener('click',()=>{
+   const data={format:'voxcpm-voice-lab',version:1,exported_at:new Date().toISOString(),voice:$('voice').value,queue:boxes().map(b=>b.value),settings:settings(),notes:$('notes').value,runs};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+   const link=document.createElement('a');link.href=url;link.download='voxcpm-test-results.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   $('file-status').textContent='JSON downloaded. It includes your text and notes.';
+ });
+ $('import').addEventListener('change',async()=>{
+   const file=$('import').files[0]; if(!file) return;
+   try{
+     if(controller) throw new Error('Stop playback before restoring a test.');
+     if(file.size>2*1024*1024) throw new Error('File is too large.');
+     const data=JSON.parse(await file.text()), st=data.settings;
+     if(data.format!=='voxcpm-voice-lab'||data.version!==1||!Array.isArray(data.queue)||data.queue.length<1||data.queue.length>20||data.queue.some(x=>typeof x!=='string'||x.length>2000)||!st||!Number.isInteger(st.seed)||st.seed<0||st.seed>4294967295||!Number.isFinite(st.initial_buffer_seconds)||st.initial_buffer_seconds<0||st.initial_buffer_seconds>1||!Number.isFinite(st.pause_seconds)||st.pause_seconds<0||st.pause_seconds>2||!Number.isFinite(st.playback_gain)||st.playback_gain<1||st.playback_gain>4||!Array.isArray(data.runs)||data.runs.length>100||data.runs.some(run=>!run||typeof run!=='object'||!Array.isArray(run.items)||run.items.length>20||typeof run.notes!=='string'||run.notes.length>5000)||typeof data.notes!=='string'||data.notes.length>5000||typeof data.voice!=='string') throw new Error('This is not a valid Voice Lab test file.');
+     $('text').value=data.queue[0]; $('extra-texts').replaceChildren();nextId=2; for(const value of data.queue.slice(1)) addBox(value);
+     $('seed').value=st.seed; $('buffer').value=st.initial_buffer_seconds; $('pause').value=st.pause_seconds; $('gain').value=st.playback_gain;
+     for(const id of ['buffer','pause','gain']) $(id).dispatchEvent(new Event('input'));
+     runs=data.runs; currentRun=runs.at(-1)||null; $('notes').value=data.notes;
+     const voiceFound=[...$('voice').options].some(o=>o.value===data.voice); $('voice').value=voiceFound?data.voice:'';
+     $('voice').dispatchEvent(new Event('change')); refreshControls();
+     $('file-status').textContent=voiceFound?'Restored text, settings and saved runs. Load the selected voice if necessary.':'Restored text, settings and saved runs. The saved voice is unavailable; refresh voices or select another voice.';
+   }catch(error){$('file-status').textContent='Could not restore: '+error.message;}finally{$('import').value='';}
+ });
  function clipping(){ $('clipping').textContent=observedPeak*Number($('gain').value)>=1?'Possible clipping':'No clipping detected'; }
  const label=(id,unit)=>{ $(id+'-value').textContent=Number($(id).value).toFixed(id==='gain'?1:2)+unit; };
- for(const [id,unit] of [['gain','×'],['buffer',' s'],['pause',' s']]) $(id).addEventListener('input',()=>{label(id,unit); if(id==='gain'){if(gainNode) gainNode.gain.value=Number($(id).value); if(observedPeak) clipping();}});
+ for(const [id,unit] of [['gain','×'],['buffer',' s'],['pause',' s']]) $(id).addEventListener('input',()=>{label(id,unit); if(id==='gain'){if(gainNode) gainNode.gain.value=Number($(id).value); if(observedPeak) clipping(); if(controller && currentRun) currentRun.gain_changes.push({elapsed_seconds:(performance.now()-currentRunStarted)/1000,gain:Number($(id).value)});}});
  function queueText(){
-   const text=$('text').value.trim(); if(!text) return false;
+   const candidates=boxes().filter(box=>box.value.trim() && !enqueued.has(box.dataset.queueId)); if(!candidates.length) return false;
    const seed=Number($('seed').value); if(!$('seed').value || !Number.isInteger(seed) || seed<0 || seed>4294967295){$('live-status').textContent='Enter a seed between 0 and 4294967295.'; return false;}
-   if(queue.length>=20){$('live-status').textContent='Queue is full (20 items).'; return false;}
-   queue.push({text,pause:Number($('pause').value),seed}); $('queue-count').textContent=queue.length;
-   $('text').value=''; $('text').dispatchEvent(new Event('input'));
+   if(queue.length+candidates.length>20){$('live-status').textContent='Queue is full (20 items).'; return false;}
+   for(const box of candidates){const item={text:box.value.trim(),pause:Number($('pause').value),seed}; queue.push(item); enqueued.add(box.dataset.queueId); if(currentRun) currentRun.items.push({text:item.text,seed:item.seed,pause_seconds:item.pause,status:'queued'});}
+   $('queue-count').textContent=queue.length; refreshControls();
    return true;
  }
  $('live').addEventListener('click',async()=>{
    if(controller){queueText();return;}
    const voice=$('voice').value;
+   enqueued=new Set(); currentRun=null;
    if(!voice || !queueText()) return;
+   currentRunStarted=performance.now(); currentRun={started_at:new Date().toISOString(),voice,settings:settings(),notes:$('notes').value,status:'running',items:queue.map(item=>({text:item.text,seed:item.seed,pause_seconds:item.pause,status:'queued'})),gain_changes:[],metrics:{}}; runs.push(currentRun); if(runs.length>100) runs.shift();
    observedPeak=0; $('clipping').textContent='—'; $('history').replaceChildren();
    window.liveStreaming=true; controller=new AbortController(); const signal=controller.signal;
-   $('live').textContent='Add to queue'; $('stop').disabled=false; $('voice').dispatchEvent(new Event('change'));
+   $('live').textContent='Queue new text'; $('stop').disabled=false; $('voice').dispatchEvent(new Event('change'));
    for(const id of ['first','raw','watermark','init','duration','generation','rtf','playback','rms','peak','gaps','queued-audio']) $(id).textContent='—';
    $('gaps').textContent='0 / 0.00 s';
    $('live-status').textContent='Connecting and checking audio…';
@@ -71,7 +111,7 @@
          if(!sources.size) break;
          await new Promise(resolve=>setTimeout(resolve,80)); continue;
        }
-       const item=queue.shift(); $('queue-count').textContent=queue.length;
+       const item=queue.shift(); const result=currentRun.items.find(x=>x.status==='queued'); result.status='generating'; $('queue-count').textContent=queue.length;
        let done=false, pending='', itemFirst=true, firstVerified=null;
        const response=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voice,text:item.text,seed:item.seed}),signal});
        if(!response.ok){const result=await response.json(); throw new Error(typeof result.detail==='string'?result.detail:'Could not start streaming.');}
@@ -89,6 +129,7 @@
              $('init').textContent=event.timings.marker_init_seconds!=null?event.timings.marker_init_seconds.toFixed(2)+' s':'Reused';
            }
            if(event.type==='done'){
+             result.status='generated'; result.first_verified_seconds=firstVerified; result.generation_seconds=event.generation_seconds; result.audio_seconds=event.audio_seconds; result.timings=event.timings || {};
              done=true; totalDuration+=event.audio_seconds; totalGeneration+=event.generation_seconds;
              $('duration').textContent=totalDuration.toFixed(2)+' s'; $('generation').textContent=totalGeneration.toFixed(2)+' s';
              $('rtf').textContent=totalDuration?(totalGeneration/totalDuration).toFixed(2)+'×':'—';
@@ -103,12 +144,12 @@
              observedPeak=peak; clipping(); if(itemFirst) firstVerified=event.generation_seconds;
              const node=context.createBufferSource(); node.buffer=buffer; node.connect(gainNode);
              let earliest=context.currentTime+0.02;
-             if(!first) earliest+=Number($('buffer').value);
+             if(!first) earliest+=currentRun.settings.initial_buffer_seconds;
              if(itemFirst && first) nextTime+=item.pause;
              if(first && earliest>nextTime+0.03){gapCount++; gapSeconds+=earliest-nextTime; $('gaps').textContent=gapCount+' / '+gapSeconds.toFixed(2)+' s';}
              const start=Math.max(earliest,nextTime); nextTime=start+buffer.duration; sources.add(node);
              node.onended=()=>{sources.delete(node); played+=buffer.duration;}; node.start(start); itemFirst=false;
-             if(!first){first=true; const delay=Math.max(0,(start-context.currentTime)*1000); setTimeout(()=>{if(!signal.aborted) $('first').textContent=((performance.now()-started)/1000).toFixed(2)+' s';},delay);}
+             if(!first){first=true; currentRun.metrics.first_playback_seconds=(performance.now()-started)/1000+Math.max(0,start-context.currentTime); const delay=Math.max(0,(start-context.currentTime)*1000); setTimeout(()=>{if(!signal.aborted) $('first').textContent=((performance.now()-started)/1000).toFixed(2)+' s';},delay);}
              $('live-status').textContent='Playing verified audio. You can add more text.';
            }
          }
@@ -116,10 +157,11 @@
        }
        if(!done || pending.trim()) throw new Error('The stream ended unexpectedly.');
      }
-     if(!signal.aborted) $('live-status').textContent='Playback complete.';
-   }catch(error){$('live-status').textContent=signal.aborted?'Stopped.':error.message;}
+     if(!signal.aborted){$('live-status').textContent='Playback complete.'; currentRun.status='complete';}
+   }catch(error){$('live-status').textContent=signal.aborted?'Stopped.':error.message; if(currentRun){currentRun.status=signal.aborted?'stopped':'error';if(!signal.aborted) currentRun.error=error.message;}}
    finally{
-     queue=[]; $('queue-count').textContent='0';
+     if(currentRun){if(signal.aborted) currentRun.status='stopped'; currentRun.metrics={...currentRun.metrics,audio_seconds:totalDuration,generation_seconds:totalGeneration,playback_completed_seconds:played,gap_count:gapCount,gap_seconds:gapSeconds,rms: samples?Math.sqrt(sumSquares/samples):null,peak:samples?peak:null}; for(const item of currentRun.items) if(item.status==='queued'||item.status==='generating') item.status=currentRun.status;}
+     queue=[]; enqueued=new Set(); $('queue-count').textContent='0';
      for(const source of sources){try{source.stop();}catch{}} sources.clear();
      clearInterval(timer); if(context) await context.close(); context=null; gainNode=null; controller=null; window.liveStreaming=false;
      $('live').textContent='Speak live'; $('stop').disabled=true; $('voice').dispatchEvent(new Event('change'));
