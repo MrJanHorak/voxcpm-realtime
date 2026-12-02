@@ -19,6 +19,8 @@ For live playback, start the manager with `python -m voxcpm_realtime.voice_manag
 
 First playback measures the time from the click to scheduled browser playback, including generation, verification, and the browser queue, but not output-device latency. Generation time includes watermarking; real-time factor is generation time divided by audio duration (less than 1 is faster than playback). Playback duration updates when each segment finishes.
 
+The live test also shows cumulative RMS (average) and peak levels of the received PCM in dBFS, before browser playback volume. Silence appears as −∞ dBFS and 0 dBFS is the maximum digital level. The playback volume slider can boost quiet audio up to 4×; too much boost can cause audible clipping. It affects listening in the browser, not the stream or downloadable WAV. The level readings do not measure speaker output or system volume.
+
 Each live segment is Perth-watermarked and verified before it is sent. Verification retains a tail and may extend a segment, adding latency. A later failure stops the stream; earlier verified audio may already have played. Stop closes the browser connection and stops queued playback; an in-progress backend read or verification may finish before the voice becomes available again. Streaming is experimental and may have gaps if generation is too slow. See [Watermarked streaming](docs/PHASE6_STREAMING.md).
 
 ## For application developers
