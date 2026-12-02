@@ -15,7 +15,11 @@ The following assumes the dedicated runtime, matching base model and a private `
 
 3. Open **http://127.0.0.1:8767/** on the same computer. Select `step150`, click **Load voice**, enter text, then click **Generate speech**. Use the audio controls to listen or download the WAV.
 
-The page and `/api/synthesize` buffer the complete output before returning it. The manager also supports `--mode streaming`; the watermarked API remains buffered in either mode. To test the separate experimental live-streaming Python client, see [Watermarked streaming](docs/PHASE6_STREAMING.md).
+For live playback, start the manager with `python -m voxcpm_realtime.voice_manager --mode streaming`, open the same page, load a voice, enter text and click **Speak live**. **Stop** interrupts playback. **Generate speech** still creates a complete downloadable WAV in either mode. The live test requires streaming mode and a browser with Web Audio and streaming fetch support.
+
+First playback measures the time from the click to scheduled browser playback, including generation, verification, and the browser queue, but not output-device latency. Generation time includes watermarking; real-time factor is generation time divided by audio duration (less than 1 is faster than playback). Playback duration updates when each segment finishes.
+
+Each live segment is Perth-watermarked and verified before it is sent. Verification retains a tail and may extend a segment, adding latency. A later failure stops the stream; earlier verified audio may already have played. Stop closes the browser connection and stops queued playback; an in-progress backend read or verification may finish before the voice becomes available again. Streaming is experimental and may have gaps if generation is too slow. See [Watermarked streaming](docs/PHASE6_STREAMING.md).
 
 ## For application developers
 

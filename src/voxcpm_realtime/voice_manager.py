@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 from contextlib import asynccontextmanager
 import json
 import io
@@ -22,7 +23,7 @@ from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .client import VoiceClient
-from .stream import SAMPLE_RATE, StreamError, read_events
+from .stream import SAMPLE_RATE, StreamError, read_events, stream_watermarked_speech
 from .runtime_paths import backend_paths
 from .voices import ID_PATTERN, list_packages, load_package
 
@@ -242,6 +243,70 @@ def create_app(manager, watermarker=None):
     @app.get('/health')
     async def health():
         return manager.status()
+
+    @app.post('/api/stream')
+    async def browser_stream(body: WatermarkedSynthesisRequest):
+        if not body.text.strip():
+            raise HTTPException(422, detail='Text must not be empty')
+        await lock.acquire()
+        status = manager.status()
+        if not status['ready'] or status['mode'] != 'streaming':
+            lock.release()
+            raise HTTPException(503, detail='Load a voice with the manager in streaming mode first')
+        if body.voice is not None and body.voice != status['voice']:
+            lock.release()
+            raise HTTPException(409, detail='Selected voice does not match the active voice')
+
+        async def events():
+            source = stream_watermarked_speech(body.text, url=manager.url, model=status['voice'],
+                                                seed=body.seed, timeout=manager.timeout)
+            started = time.monotonic()
+            total = count = 0
+            deferred_cleanup = False
+            def advance():
+                return next(source, None)
+            try:
+                while True:
+                    # A cancelled request must not release the voice lock while a
+                    # worker is still reading or watermarking the current segment.
+                    task = asyncio.create_task(asyncio.to_thread(advance))
+                    try:
+                        chunk = await asyncio.shield(task)
+                    except asyncio.CancelledError:
+                        # The worker cannot be cancelled while it is reading.
+                        # Keep the lock until it has stopped using the generator,
+                        # even if the request's cancellation scope repeats.
+                        deferred_cleanup = True
+                        def cleanup(completed):
+                            try:
+                                if not completed.cancelled():
+                                    completed.exception()
+                                source.close()
+                            finally:
+                                lock.release()
+                        task.add_done_callback(cleanup)
+                        raise
+                    if chunk is None:
+                        break
+                    count += 1
+                    total += len(chunk)
+                    yield json.dumps({'type': 'audio', 'pcm': base64.b64encode(chunk).decode('ascii'),
+                                      'audio_seconds': total / 2 / SAMPLE_RATE,
+                                      'generation_seconds': time.monotonic() - started}) + '\n'
+                yield json.dumps({'type': 'done', 'segments': count,
+                                  'audio_seconds': total / 2 / SAMPLE_RATE,
+                                  'generation_seconds': time.monotonic() - started}) + '\n'
+            except Exception:
+                # Do not leak backend paths or ever substitute unverified audio.
+                yield json.dumps({'type': 'error', 'message': 'Stream or watermark verification failed. Earlier verified audio may already have played.'}) + '\n'
+            finally:
+                if not deferred_cleanup:
+                    try:
+                        source.close()
+                    finally:
+                        lock.release()
+        return StreamingResponse(events(), media_type='application/x-ndjson',
+                                 headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})
 
     @app.get('/api/voices')
     async def voices():

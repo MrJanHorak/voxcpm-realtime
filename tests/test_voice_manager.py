@@ -78,6 +78,80 @@ def test_manager_relay_and_voice_mismatch(tmp_path, monkeypatch):
     assert manager.status()['ready'] is False
 
 
+def test_browser_stream_sends_only_verified_segments_and_reports_failure(tmp_path, monkeypatch):
+    import asyncio
+    import base64
+    import voxcpm_realtime.voice_manager as module
+    manager = FakeManager(tmp_path)
+    manager.select('first')
+    def fake_stream(text, **kwargs):
+        assert kwargs['model'] == 'first'
+        yield b'\x01\x00' * 48000
+        raise RuntimeError('private backend detail')
+    monkeypatch.setattr(module, 'stream_watermarked_speech', fake_stream)
+    async def exercise():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(manager)), base_url='http://test') as client:
+            assert (await client.post('/api/stream', json={'text':'hi','voice':'other'})).status_code == 409
+            response = await client.post('/api/stream', json={'text':'hi','voice':'first'})
+            events = [__import__('json').loads(line) for line in response.text.splitlines()]
+            assert [event['type'] for event in events] == ['audio', 'error']
+            assert base64.b64decode(events[0]['pcm']) == b'\x01\x00' * 48000
+            assert events[0]['audio_seconds'] == 1
+            assert 'private backend detail' not in response.text
+            assert (await client.post('/api/voices/select', json={'voice':'second'})).status_code == 200
+    asyncio.run(exercise())
+
+
+def test_browser_stream_requires_streaming_mode_and_completion(tmp_path, monkeypatch):
+    import asyncio
+    import json
+    import voxcpm_realtime.voice_manager as module
+    manager = FakeManager(tmp_path)
+    manager.select('first')
+    manager.mode = 'offline'
+    async def exercise():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(manager)), base_url='http://test') as client:
+            assert (await client.post('/api/stream', json={'text':'hi'})).status_code == 503
+            manager.mode = 'streaming'
+            monkeypatch.setattr(module, 'stream_watermarked_speech', lambda *args, **kwargs: (x for x in [b'\0\0']))
+            response = await client.post('/api/stream', json={'text':'hi'})
+            assert [json.loads(line)['type'] for line in response.text.splitlines()] == ['audio', 'done']
+    asyncio.run(exercise())
+
+
+def test_cancelled_browser_stream_keeps_lock_until_worker_finishes(tmp_path, monkeypatch):
+    import asyncio
+    import threading
+    import voxcpm_realtime.voice_manager as module
+    manager = FakeManager(tmp_path)
+    manager.select('first')
+    entered, finish = threading.Event(), threading.Event()
+    def slow_stream(*args, **kwargs):
+        entered.set()
+        finish.wait(5)
+        yield b'\0\0'
+    monkeypatch.setattr(module, 'stream_watermarked_speech', slow_stream)
+    app = create_app(manager)
+    endpoint = next(route.endpoint for route in app.routes if getattr(route, 'path', None) == '/api/stream')
+    select = next(route.endpoint for route in app.routes if getattr(route, 'path', None) == '/api/voices/select')
+    async def exercise():
+        response = await endpoint(module.WatermarkedSynthesisRequest(text='hi', voice='first'))
+        task = asyncio.create_task(response.body_iterator.__anext__())
+        assert await asyncio.to_thread(entered.wait, 2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        switch = asyncio.create_task(select(module.SelectRequest(voice='second')))
+        await asyncio.sleep(.05)
+        assert not switch.done() and manager.voice == 'first'
+        finish.set()
+        assert (await asyncio.wait_for(switch, 2))['voice'] == 'second'
+    try:
+        asyncio.run(exercise())
+    finally:
+        finish.set()
+
+
 def test_switch_waits_until_stream_finishes(tmp_path, monkeypatch):
     import asyncio
     manager = FakeManager(tmp_path)
